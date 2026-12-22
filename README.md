@@ -64,8 +64,7 @@ to build the Vite frontend and FastAPI backend together. Requests to `/api` and
 preview deployments use same-origin API requests and do not need `VITE_API_URL`.
 
 In the stockdex project settings, set the Root Directory to the repository
-root and clear any project-level build, install, output directory, or framework
-overrides that conflict with the services configuration. Deploy and verify
+root and select the **Services** framework preset. Deploy and verify
 `/api/health`, search, stock analysis, team analysis, and risk metrics before
 retiring the separate stockdex-api project. You can also run both services with
 `vercel dev --local` from the repository root using a current Vercel CLI.
