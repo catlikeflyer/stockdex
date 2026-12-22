@@ -98,8 +98,10 @@ function App() {
       const sums = { Liquidity: 0, Growth: 0, Profitability: 0, Volatility: 0, Solvency: 0, Innovation: 0 };
       let totalPE = 0;
       let totalDiv = 0;
+      let totalSharpe = 0;
       let peCount = 0;
       let divCount = 0;
+      let sharpeCount = 0;
 
       team.forEach(member => {
           // Radar Stats
@@ -110,20 +112,21 @@ function App() {
           // Raw Stats
           if (member.raw_stats) {
               const pe = parseFloat(member.raw_stats.pe_ratio);
-              if (!isNaN(pe)) {
+              if (Number.isFinite(pe)) {
                   totalPE += pe;
                   peCount++;
               }
 
-              const div = parseFloat(member.raw_stats.dividend_yield); // might be "0.05%" or raw number
-              // The API usually returns raw string from yfinance info? Let's assume decimal or check parsing.
-              // Actually yfinance info 'dividendYield' is usually a decimal like 0.005 for 0.5%
-              // But let's check what our backend returns. The backend just dumps `info.get("dividendYield")`.
-              // yfinance returns 0.0056. 
-              // Wait, if it is None, we skip.
-              if (!isNaN(div)) {
+              const div = parseFloat(member.raw_stats.dividend_yield);
+              if (Number.isFinite(div)) {
                   totalDiv += div;
                   divCount++;
+              }
+
+              const sharpe = parseFloat(member.raw_stats.sharpe_ratio);
+              if (Number.isFinite(sharpe)) {
+                  totalSharpe += sharpe;
+                  sharpeCount++;
               }
           }
       });
@@ -135,8 +138,9 @@ function App() {
 
       // Add computed raw metrics
       avgs.raw = {
-          pe_ratio: peCount > 0 ? (totalPE / peCount) : 0,
-          dividend_yield: divCount > 0 ? (totalDiv / divCount) : 0 // API returns percentage (e.g. 0.41 for 0.41%), no need to multiply by 100
+          pe_ratio: peCount > 0 ? (totalPE / peCount) : null,
+          dividend_yield: divCount > 0 ? (totalDiv / divCount) : null,
+          sharpe_ratio: sharpeCount > 0 ? (totalSharpe / sharpeCount) : null,
       };
 
       return avgs;
@@ -263,16 +267,16 @@ function App() {
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
-              className="grid grid-cols-1 md:grid-cols-12 md:grid-rows-2 gap-4 h-auto md:h-[600px] w-full"
+              className="grid grid-cols-1 md:grid-cols-12 md:grid-rows-2 gap-4 h-auto md:min-h-[640px] w-full"
             >
-               <div className="md:col-span-5 md:row-span-2 h-96 md:h-full">
+               <div className="md:col-span-5 md:row-span-2 min-h-[420px] md:h-full">
                   <StatCard data={data} accentColor={accentColor} />
                </div>
                <div className="md:col-span-7 md:row-span-1 h-64 md:h-full">
                   <TrendChart history={data.history} color={accentColor} />
                </div>
                <div className="md:col-span-7 md:row-span-1 h-full">
-                  <RawStatsCard stats={data.raw_stats} />
+                  <RawStatsCard stats={data.raw_stats} currentPrice={data.current_price} />
                </div>
             </motion.div>
           )}
@@ -301,14 +305,14 @@ function App() {
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
                 exit={{ opacity: 0 }}
-                className="grid grid-cols-1 md:grid-cols-3 gap-6 h-auto md:h-[600px] w-full"
+                className="grid grid-cols-1 md:grid-cols-3 gap-6 h-auto md:min-h-[640px] w-full"
              >
-                <div className="flex flex-col gap-4 overflow-y-auto">
+                <div className="flex flex-col gap-4">
                     <div className="bg-fin-card p-4 rounded-xl border border-fin-border">
                         <h2 className="text-xl font-bold" style={{ color: accentColor }}>{data.ticker}</h2>
                         <p className="text-sm text-fin-text-secondary">{data.name}</p>
                     </div>
-                    <RawStatsCard stats={data.raw_stats} />
+                    <RawStatsCard stats={data.raw_stats} currentPrice={data.current_price} compact />
                     <div className="h-48">
                         <TrendChart history={data.history} color={accentColor} />
                     </div>
@@ -323,12 +327,12 @@ function App() {
                     />
                 </div>
 
-                <div className="flex flex-col gap-4 overflow-y-auto">
+                <div className="flex flex-col gap-4">
                     <div className="bg-fin-card p-4 rounded-xl border border-fin-border">
                         <h2 className="text-xl font-bold" style={{ color: getIndustryColor(compareData.category) }}>{compareData.ticker}</h2>
                         <p className="text-sm text-fin-text-secondary">{compareData.name}</p>
                     </div>
-                    <RawStatsCard stats={compareData.raw_stats} />
+                    <RawStatsCard stats={compareData.raw_stats} currentPrice={compareData.current_price} compact />
                     <div className="h-48">
                         <TrendChart history={compareData.history} color={getIndustryColor(compareData.category)} />
                     </div>

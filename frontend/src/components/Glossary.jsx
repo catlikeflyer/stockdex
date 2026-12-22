@@ -3,6 +3,10 @@ import { motion, AnimatePresence } from 'framer-motion';
 
 const terms = [
     {
+        term: "Sharpe Ratio",
+        definition: "Annualized measure of risk-adjusted return calculated as excess return (over a 4% risk-free rate) divided by volatility. Good: >= 1.0 (strong return per unit of risk), Normal: 0.5–1.0 (moderate), Bad: < 0.5 (poor or negative risk-adjusted return)."
+    },
+    {
         term: "Value at Risk (VaR)",
         definition: "The maximum amount of money you are likely to lose over a specific time period (e.g., 1 day) with a certain confidence level (e.g., 95%). If VaR is -4%, it means you are 95% confident you won't lose more than 4% in a day."
     },
@@ -78,8 +82,19 @@ const Glossary = ({ onClose }) => {
                     ))}
                 </div>
                 
-                <div className="p-4 bg-slate-900/80 border-t border-fin-border text-center text-xs text-fin-text-secondary">
-                    Use these metrics to understand the health and risk of your investments.
+                <div className="p-4 bg-slate-900/80 border-t border-fin-border flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-fin-text-secondary">
+                    <span>Use these metrics to understand the health and risk of your investments.</span>
+                    <div className="flex items-center gap-3 font-medium">
+                        <span className="flex items-center gap-1 text-emerald-400">
+                            <span className="w-2 h-2 rounded-full bg-emerald-400"></span> Good
+                        </span>
+                        <span className="flex items-center gap-1 text-amber-400">
+                            <span className="w-2 h-2 rounded-full bg-amber-400"></span> Normal
+                        </span>
+                        <span className="flex items-center gap-1 text-red-400">
+                            <span className="w-2 h-2 rounded-full bg-red-400"></span> Bad
+                        </span>
+                    </div>
                 </div>
             </motion.div>
         </motion.div>

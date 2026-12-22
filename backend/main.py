@@ -5,9 +5,9 @@ from functools import lru_cache
 import pandas as pd
 import math
 try:
-    from backend.risk_engine import calculate_var_cvar
+    from backend.risk_engine import calculate_var_cvar, calculate_sharpe_ratio
 except ImportError:
-    from risk_engine import calculate_var_cvar
+    from risk_engine import calculate_var_cvar, calculate_sharpe_ratio
 
 
 app = FastAPI(title="Stockdex API")
@@ -90,7 +90,14 @@ def get_stock_data(ticker: str):
     # Fetch history for 1 year
     hist = stock.history(period="1y")
     history_data = []
+    sharpe_ratio = None
     if not hist.empty:
+        # Calculate annualized Sharpe Ratio from daily returns
+        if 'Close' in hist.columns:
+            daily_returns = hist['Close'].pct_change().dropna()
+            if len(daily_returns) >= 2:
+                sharpe_ratio = calculate_sharpe_ratio(daily_returns.values)
+
         # Reset index to get Date as column, converting to str YYYY-MM-DD
         hist.reset_index(inplace=True)
         # Simplify data
@@ -126,8 +133,8 @@ def get_stock_data(ticker: str):
     sp_def_score = map_stat(debt_equity, 0, 100, 200, points_low=0, points_mid=0, points_high=0, inverse=True)
 
     # Speed (Volatility): beta
-    beta = info.get('beta', 1.0)
-    if beta is None: beta = 1.0
+    raw_beta = info.get('beta')
+    beta = raw_beta if raw_beta is not None else 1.0
     # Beta < 0.5 = 20 pts (Wait, low volatility is "Speed"? 
     # Or is High Volatility Speed? 
     # Prompt: "Speed (Volatility): Map beta. (Beta < 0.5 = 20 pts, 1.0 = 50 pts, 2.0+ = 100 pts)."
@@ -156,6 +163,8 @@ def get_stock_data(ticker: str):
         "fifty_two_week_high": info.get("fiftyTwoWeekHigh"),
         "fifty_two_week_low": info.get("fiftyTwoWeekLow"),
         "avg_volume": info.get("averageVolume"),
+        "sharpe_ratio": round(sharpe_ratio, 2) if sharpe_ratio is not None else None,
+        "beta": round(raw_beta, 2) if isinstance(raw_beta, (int, float)) and not math.isnan(raw_beta) else None,
     }
 
     return {
@@ -199,6 +208,7 @@ def get_risk_metrics(ticker: str):
             "ticker": ticker.upper(),
             "var": risk_metrics['var'],
             "cvar": risk_metrics['cvar'],
+            "sharpe_ratio": risk_metrics['sharpe_ratio'],
             "confidence_level": risk_metrics['confidence_level'],
             "mean_return": risk_metrics['mean_return'],
             "volatility": risk_metrics['volatility'],

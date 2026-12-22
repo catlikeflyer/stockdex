@@ -1,6 +1,32 @@
 import React, { useEffect, useState, useMemo } from 'react';
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ReferenceLine, ResponsiveContainer, Cell } from 'recharts';
 import { motion } from 'framer-motion';
+import {
+    rateSharpeRatio,
+    rateVaR,
+    rateCVaR,
+    rateAnnualizedVolatility,
+    rateAnnualizedReturn,
+} from '../utils/metricRatings';
+
+const RiskCard = ({ title, value, description, rating, size = 'lg' }) => (
+    <div className={`p-5 rounded-lg border ${rating.bg} ${rating.border} relative overflow-hidden transition-colors`}>
+        <div className="flex items-center justify-between gap-2 mb-1">
+            <h3 className="text-fin-text-secondary text-xs font-medium uppercase tracking-wider">{title}</h3>
+            {rating.key !== 'neutral' && (
+                <span className={`text-[10px] font-semibold uppercase tracking-wide px-2 py-0.5 rounded-full ${rating.badgeBg} ${rating.text}`}>
+                    {rating.label}
+                </span>
+            )}
+        </div>
+        <div className={`${size === 'lg' ? 'text-3xl' : 'text-2xl'} font-mono font-bold ${rating.text}`}>
+            {value}
+        </div>
+        <p className="text-xs text-fin-text-secondary mt-2">
+            {description}
+        </p>
+    </div>
+);
 
 const RiskDashboard = ({ ticker, onClose }) => {
     const [metrics, setMetrics] = useState(null);
@@ -48,10 +74,6 @@ const RiskDashboard = ({ ticker, onClose }) => {
             data[binIndex].count++;
         });
 
-        // Mark Tail (Returns < -VaR? Actually VaR is usually a loss. 
-        // If VaR is returned as negative number (e.g. -0.02), then returns < VaR are the tail.
-        // My backend returns VaR as calculated. If I used `mean + z * std`, and z is neg, VaR is neg.
-        // Let's assume VaR is the threshold value (e.g. -0.02).
         return data.map(d => ({
             ...d,
             name: `${(d.binStart * 100).toFixed(1)}%`,
@@ -61,6 +83,20 @@ const RiskDashboard = ({ ticker, onClose }) => {
     }, [metrics]);
 
     if (!ticker) return null;
+
+    const sharpeRating = metrics ? rateSharpeRatio(metrics.sharpe_ratio) : null;
+    const varRating = metrics ? rateVaR(metrics.var) : null;
+    const cvarRating = metrics ? rateCVaR(metrics.cvar) : null;
+    const annVolRating = metrics ? rateAnnualizedVolatility(metrics.volatility) : null;
+    const annRetRating = metrics ? rateAnnualizedReturn(metrics.mean_return) : null;
+
+    const hasSharpe = metrics && metrics.sharpe_ratio !== null && metrics.sharpe_ratio !== undefined && Number.isFinite(Number(metrics.sharpe_ratio));
+    const annVolPct = metrics && Number.isFinite(Number(metrics.volatility))
+        ? `${(metrics.volatility * Math.sqrt(252) * 100).toFixed(2)}%`
+        : 'N/A';
+    const annRetPct = metrics && Number.isFinite(Number(metrics.mean_return))
+        ? `${(metrics.mean_return * 252 * 100).toFixed(2)}%`
+        : 'N/A';
 
     return (
         <motion.div 
@@ -75,7 +111,7 @@ const RiskDashboard = ({ ticker, onClose }) => {
                         <h2 className="text-2xl font-bold text-white flex items-center gap-2">
                             Risk Analysis <span className="text-fin-text-secondary text-lg font-normal">/ {ticker}</span>
                         </h2>
-                        <p className="text-sm text-fin-text-secondary">Value at Risk (VaR) & Expected Shortfall (CVaR)</p>
+                        <p className="text-sm text-fin-text-secondary">Sharpe Ratio, Value at Risk (VaR) & Expected Shortfall (CVaR)</p>
                     </div>
                     <button onClick={onClose} className="text-fin-text-secondary hover:text-white transition-colors">
                         <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" /></svg>
@@ -86,30 +122,45 @@ const RiskDashboard = ({ ticker, onClose }) => {
                 {error && <div className="text-center py-20 text-fin-danger">{error}</div>}
 
                 {metrics && (
-                    <div className="space-y-8">
-                        {/* Score Cards */}
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                            <div className="bg-slate-900/50 p-6 rounded-lg border border-fin-border relative overflow-hidden group">
-                                <div className="absolute top-0 right-0 w-24 h-24 bg-amber-500/10 rounded-bl-full -mr-4 -mt-4 transition-all group-hover:bg-amber-500/20"></div>
-                                <h3 className="text-fin-text-secondary text-sm font-medium uppercase tracking-wider mb-1">Value at Risk (95%)</h3>
-                                <div className="text-4xl font-mono font-bold text-amber-400">
-                                    {(metrics.var * 100).toFixed(2)}%
-                                </div>
-                                <p className="text-xs text-fin-text-secondary mt-2">
-                                    Max expected loss in 95% of cases. You are unlikely to lose more than this in one day.
-                                </p>
-                            </div>
+                    <div className="space-y-6">
+                        {/* Primary Score Cards */}
+                        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                            <RiskCard
+                                title="Sharpe Ratio"
+                                value={hasSharpe ? Number(metrics.sharpe_ratio).toFixed(2) : 'N/A'}
+                                description="Annualized return per unit of risk (4% risk-free rate). >= 1.0 is good."
+                                rating={sharpeRating}
+                            />
+                            <RiskCard
+                                title="Value at Risk (95%)"
+                                value={`${(metrics.var * 100).toFixed(2)}%`}
+                                description="Max expected loss in 95% of cases. Good >= -2%, Bad < -4%."
+                                rating={varRating}
+                            />
+                            <RiskCard
+                                title="Expected Shortfall (CVaR)"
+                                value={`${(metrics.cvar * 100).toFixed(2)}%`}
+                                description="Average loss in the worst 5% of days. Good >= -3%, Bad < -5%."
+                                rating={cvarRating}
+                            />
+                        </div>
 
-                            <div className="bg-slate-900/50 p-6 rounded-lg border border-fin-border relative overflow-hidden group">
-                                <div className="absolute top-0 right-0 w-24 h-24 bg-red-500/10 rounded-bl-full -mr-4 -mt-4 transition-all group-hover:bg-red-500/20"></div>
-                                <h3 className="text-fin-text-secondary text-sm font-medium uppercase tracking-wider mb-1">Expected Shortfall (CVaR)</h3>
-                                <div className="text-4xl font-mono font-bold text-red-400">
-                                    {(metrics.cvar * 100).toFixed(2)}%
-                                </div>
-                                <p className="text-xs text-fin-text-secondary mt-2">
-                                    Average loss in the worst 5% of cases. If things go bad, this is how bad they average.
-                                </p>
-                            </div>
+                        {/* Secondary Annualized Metrics */}
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <RiskCard
+                                title="Annualized Volatility"
+                                value={annVolPct}
+                                description="Projected 1-year price swing range (Good < 20%, Bad > 35%)."
+                                rating={annVolRating}
+                                size="md"
+                            />
+                            <RiskCard
+                                title="Annualized Return (1Y)"
+                                value={annRetPct}
+                                description="Average daily return scaled to 252 trading days (Good >= 10%, Bad < 0%)."
+                                rating={annRetRating}
+                                size="md"
+                            />
                         </div>
 
                         {/* Histogram */}
@@ -128,7 +179,7 @@ const RiskDashboard = ({ ticker, onClose }) => {
                                         <Tooltip 
                                             contentStyle={{backgroundColor: '#0f172a', borderColor: '#334155', color: '#f1f5f9'}}
                                             labelStyle={{color: '#94a3b8'}}
-                                            formatter={(value, name, props) => [value, "Days"]}
+                                            formatter={(value) => [value, "Days"]}
                                             labelFormatter={(l) => `Return: ${l}`}
                                         />
                                         <ReferenceLine x={histogramData.find(d => d.isTail)?.name} stroke="#fbbf24" strokeDasharray="3 3" label={{ position: 'top', value: 'VaR', fill: '#fbbf24', fontSize: 12 }} />

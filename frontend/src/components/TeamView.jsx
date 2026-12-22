@@ -23,7 +23,7 @@ const TeamView = ({ team, teamStats, riskAnalysis, onRemove, maxTeamSize = 6 }) 
   const slots = Array(maxTeamSize).fill(null).map((_, i) => team[i] || null);
 
   return (
-    <div className="grid grid-cols-1 md:grid-cols-12 md:grid-rows-2 gap-4 h-auto md:h-[600px] w-full">
+    <div className="grid grid-cols-1 md:grid-cols-12 md:grid-rows-2 gap-4 h-auto md:min-h-[620px] w-full">
       
       {/* Left: Roster - Spans 4 cols, 2 rows */}
       <div className="md:col-span-4 md:row-span-2 flex flex-col gap-2 h-full overflow-y-auto pr-2">
@@ -79,7 +79,7 @@ const TeamView = ({ team, teamStats, riskAnalysis, onRemove, maxTeamSize = 6 }) 
              )}
          </div>
          
-         <div className="h-32 shrink-0">
+         <div className="min-h-[128px] shrink-0">
              {team.length > 0 && teamStats && teamStats.raw && (
                  <TeamMetricsCard metrics={teamStats.raw} />
              )}

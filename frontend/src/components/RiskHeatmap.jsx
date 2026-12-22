@@ -1,29 +1,11 @@
 import React from 'react';
 import { motion } from 'framer-motion';
+import { RATING_STYLES, rateCorrelation } from '../utils/metricRatings';
 
 const RiskHeatmap = ({ data }) => {
   if (!data || !data.matrix || !data.tickers) return null;
 
   const { tickers, matrix } = data;
-
-  // Helper to get color for correlation
-  // -1 (Red/Inverse) -> 0 (White/Gray) -> 1 (Blue/Correlated)
-  const getColor = (value) => {
-    // Clamp
-    const v = Math.max(-1, Math.min(1, value));
-    
-    // Scale for opacity
-    if (v >= 0) {
-        // 0 to 1 -> Blue
-        // 1.0 = Strong Blue, 0.5 = Mid Blue
-        const opacity = Math.max(0.1, v);
-        return `rgba(56, 189, 248, ${opacity})`; // Sky Blue
-    } else {
-        // -1 to 0 -> Red
-        const opacity = Math.max(0.1, Math.abs(v));
-        return `rgba(248, 113, 113, ${opacity})`; // Red
-    }
-  };
 
   return (
     <motion.div 
@@ -37,7 +19,7 @@ const RiskHeatmap = ({ data }) => {
         </h3>
         
         <div className="flex-1 overflow-auto flex flex-col items-center justify-center">
-             <div className="relative grid" style={{ gridTemplateColumns: `auto repeat(${tickers.length}, minmax(40px, 1fr))` }}>
+             <div className="relative grid gap-1" style={{ gridTemplateColumns: `auto repeat(${tickers.length}, minmax(40px, 1fr))` }}>
                  {/* Header Row */}
                  <div className="h-8"></div>
                  {tickers.map(t => (
@@ -55,28 +37,44 @@ const RiskHeatmap = ({ data }) => {
                          </div>
                          
                          {/* Cells */}
-                         {matrix[rIdx].map((cellValue, cIdx) => (
-                             <div 
-                                key={`cell-${rowTicker}-${tickers[cIdx]}`}
-                                className="aspect-square flex items-center justify-center text-[10px] font-mono rounded-sm transition-all hover:ring-1 hover:ring-white z-10 hover:z-20 relative group cursor-default"
-                                style={{ backgroundColor: getColor(cellValue) }}
-                             >
-                                 <span className="opacity-70 group-hover:opacity-100">{cellValue.toFixed(2)}</span>
-                                 
-                                 {/* Tooltip */}
-                                 <div className="absolute bottom-full mb-1 bg-slate-900 text-white text-xs px-2 py-1 rounded hidden group-hover:block whitespace-nowrap z-30 pointer-events-none">
-                                     {rowTicker} vs {tickers[cIdx]}: {cellValue.toFixed(2)}
+                         {matrix[rIdx].map((cellValue, cIdx) => {
+                             const isDiagonal = rIdx === cIdx;
+                             const rating = rateCorrelation(cellValue, isDiagonal);
+                             return (
+                                 <div 
+                                    key={`cell-${rowTicker}-${tickers[cIdx]}`}
+                                    className={`aspect-square flex items-center justify-center text-[10px] font-mono font-semibold rounded-sm border transition-all hover:ring-1 hover:ring-white z-10 hover:z-20 relative group cursor-default ${rating.bg} ${rating.border} ${rating.text}`}
+                                 >
+                                     <span>{cellValue.toFixed(2)}</span>
+                                     
+                                     {/* Tooltip */}
+                                     <div className="absolute bottom-full mb-1 bg-slate-900 border border-slate-700 text-white text-xs px-2 py-1 rounded hidden group-hover:block whitespace-nowrap z-30 pointer-events-none shadow-lg">
+                                         {rowTicker} vs {tickers[cIdx]}: {cellValue.toFixed(2)}
+                                         {!isDiagonal && (
+                                             <span className={`ml-1.5 font-semibold ${rating.text}`}>({rating.label})</span>
+                                         )}
+                                     </div>
                                  </div>
-                             </div>
-                         ))}
+                             );
+                         })}
                      </React.Fragment>
                  ))}
              </div>
              
              {/* Legend */}
-             <div className="mt-4 flex gap-4 text-[10px] text-fin-text-secondary">
-                 <div className="flex items-center gap-1"><div className="w-3 h-3 rounded bg-blue-400/80"></div> Corrected (Move together)</div>
-                 <div className="flex items-center gap-1"><div className="w-3 h-3 rounded bg-red-400/80"></div> Inverse (Hedge)</div>
+             <div className="mt-4 flex flex-wrap justify-center gap-3 text-[10px] text-fin-text-secondary">
+                 <div className="flex items-center gap-1">
+                     <div className={`w-3 h-3 rounded border ${RATING_STYLES.good.bg} ${RATING_STYLES.good.border}`}></div>
+                     <span className={RATING_STYLES.good.text}>Good</span> (&lt; 0.3)
+                 </div>
+                 <div className="flex items-center gap-1">
+                     <div className={`w-3 h-3 rounded border ${RATING_STYLES.normal.bg} ${RATING_STYLES.normal.border}`}></div>
+                     <span className={RATING_STYLES.normal.text}>Normal</span> (0.3–0.7)
+                 </div>
+                 <div className="flex items-center gap-1">
+                     <div className={`w-3 h-3 rounded border ${RATING_STYLES.bad.bg} ${RATING_STYLES.bad.border}`}></div>
+                     <span className={RATING_STYLES.bad.text}>Bad</span> (&gt; 0.7)
+                 </div>
              </div>
         </div>
     </motion.div>
