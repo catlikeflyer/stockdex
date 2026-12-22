@@ -53,5 +53,22 @@ To see if your "team" plays well together, we look at how their prices move dail
    - Backend: `source .venv/bin/activate && uvicorn backend.main:app --reload`
    - Frontend: `npm run dev --prefix frontend`
 
+   The frontend proxies `/api` requests to the backend on port 8000.
+
+## Vercel deployment
+
+Deploy the repository root to the **stockdex** Vercel project. The root
+`vercel.json` uses [Vercel Services](https://vercel.com/docs/services) (beta)
+to build the Vite frontend and FastAPI backend together. Requests to `/api/*`
+go to the backend; all other requests go to the frontend. Both production and
+preview deployments use same-origin API requests and do not need `VITE_API_URL`.
+
+In the stockdex project settings, set the Root Directory to the repository
+root and clear any project-level build, install, output directory, or framework
+overrides that conflict with the services configuration. Deploy and verify
+`/api/health`, search, stock analysis, team analysis, and risk metrics before
+retiring the separate stockdex-api project. You can also run both services with
+`vercel dev --local` from the repository root using a current Vercel CLI.
+
 ## License
 MIT

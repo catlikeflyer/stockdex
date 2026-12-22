@@ -12,7 +12,7 @@ except ImportError:
 
 app = FastAPI(title="Stockdex API")
 
-@app.get("/")
+@app.get("/api/health")
 def read_root():
     return {"status": "ok", "message": "Stockdex API is running"}
 
@@ -219,7 +219,7 @@ def get_risk_metrics(ticker: str):
         print(f"Risk error: {e}")
         raise HTTPException(status_code=500, detail=str(e))
 
-@app.get("/analyze/{ticker}")
+@app.get("/api/analyze/{ticker}")
 def analyze_stock(ticker: str):
     try:
         return get_stock_data(ticker.upper())
@@ -227,7 +227,7 @@ def analyze_stock(ticker: str):
         print(e)
         raise HTTPException(status_code=500, detail=str(e))
 
-@app.get("/search")
+@app.get("/api/search")
 def search_ticker(q: str):
     """
     Simple autocomplete using yfinance internal utils or direct search if available.
@@ -267,7 +267,7 @@ from typing import List
 class TeamRequest(BaseModel):
     tickers: List[str]
 
-@app.post("/analyze-team")
+@app.post("/api/analyze-team")
 def analyze_team(request: TeamRequest):
     team_data = []
     

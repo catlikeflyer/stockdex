@@ -24,7 +24,7 @@ function App() {
     setError(null);
     
     try {
-      const response = await fetch(`${import.meta.env.VITE_API_URL}/analyze/${ticker}`);
+      const response = await fetch(`/api/analyze/${ticker}`);
       if (!response.ok) {
         throw new Error('Stock not found or API error');
       }
@@ -70,7 +70,7 @@ function App() {
     const fetchRisk = async () => {
         try {
             const tickers = team.map(t => t.ticker);
-            const response = await fetch(`${import.meta.env.VITE_API_URL}/analyze-team`, {
+            const response = await fetch('/api/analyze-team', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ tickers })

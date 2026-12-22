@@ -38,7 +38,7 @@ const RiskDashboard = ({ ticker, onClose }) => {
             setLoading(true);
             setError(null);
             try {
-                const response = await fetch(`${import.meta.env.VITE_API_URL}/api/v1/risk-metrics/${ticker}`);
+                const response = await fetch(`/api/v1/risk-metrics/${ticker}`);
                 if (!response.ok) throw new Error("Failed to fetch risk metrics");
                 const data = await response.json();
                 setMetrics(data);
