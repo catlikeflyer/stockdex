@@ -10,8 +10,15 @@ except ImportError:
     from risk_engine import calculate_var_cvar, calculate_sharpe_ratio
 
 
-app = FastAPI(title="Stockdex API")
+app = FastAPI(
+    title="Stockdex API",
+    docs_url="/api/docs",
+    redoc_url="/api/redoc",
+    openapi_url="/api/openapi.json",
+    swagger_ui_oauth2_redirect_url="/api/docs/oauth2-redirect",
+)
 
+@app.get("/api", include_in_schema=False)
 @app.get("/api/health")
 def read_root():
     return {"status": "ok", "message": "Stockdex API is running"}

@@ -59,8 +59,8 @@ To see if your "team" plays well together, we look at how their prices move dail
 
 Deploy the repository root to the **stockdex** Vercel project. The root
 `vercel.json` uses [Vercel Services](https://vercel.com/docs/services) (beta)
-to build the Vite frontend and FastAPI backend together. Requests to `/api/*`
-go to the backend; all other requests go to the frontend. Both production and
+to build the Vite frontend and FastAPI backend together. Requests to `/api` and
+`/api/*` go to the backend, including interactive docs at `/api/docs`. Both production and
 preview deployments use same-origin API requests and do not need `VITE_API_URL`.
 
 In the stockdex project settings, set the Root Directory to the repository
